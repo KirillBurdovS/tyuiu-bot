@@ -1,4 +1,6 @@
-# tyuiu-bot
+<h1><img src="docs/assets/icon.jpg" alt="tyuiu-bot icon" width="48" align="center"> tyuiu-bot</h1>
+
+![tyuiu-bot](docs/assets/banner.jpg)
 
 ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
 ![Drogon](https://img.shields.io/badge/Drogon-framework-2E8B57)
