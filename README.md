@@ -132,7 +132,7 @@ tyuiu-bot/
 
 ## Getting started
 
-> The project is in the planning stage. The steps below describe the target setup.
+> The Drogon server is still a target layout. The Mini App in `miniapp/` is a local preview: mock data, TIU blue and white, no VK keys.
 
 ### Requirements
 
@@ -173,12 +173,20 @@ Environment variables:
 ### Mini App
 
 ```bash
-cd miniapp
-npm install
+npm install --prefix miniapp
 npm run dev
 ```
 
-For local testing inside VK, expose the dev server over HTTPS (e.g. a tunnel) and set the URL in the Mini App settings.
+Open http://localhost:5173. Switch between the community chat and the Mini App. Both read the same mock blocks. Keys in `.env.example` are for the later server hookup, not for this preview.
+
+Production build from the repository root:
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` typechecks and writes `miniapp/dist`. `npm run preview` serves that folder at http://localhost:4173. The `dist` folder is not committed.
 
 ## Database
 

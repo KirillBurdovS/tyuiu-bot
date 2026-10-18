@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix miniapp run dev --",
+    "build": "npm --prefix miniapp run build --",
+    "preview": "npm --prefix miniapp run preview --"
+  }
+}
