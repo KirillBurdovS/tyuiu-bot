@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Сценарий tyuiu-bot</title>
+  <link rel="stylesheet" href="viewer.css" />
+</head>
+<body>
+  <header class="studio-header">
+    <div>
+      <h1>Сценарий помощника ТИУ</h1>
+      <p class="sub">Правь тексты и кнопки справа → «Сохранить в браузер» / «Скачать JSON» → отдай агенту. Стили телефона: <code>viewer.css</code>.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="btn-play-applicant">Прогон абитуриента</button>
+      <button type="button" class="primary" id="btn-play-student">Прогон студента</button>
+      <button type="button" id="btn-reset">Сброс</button>
+      <button type="button" id="btn-export">Скачать screens.json</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="card">
+      <h2>Экраны</h2>
+      <ul class="nav" id="nav"></ul>
+    </aside>
+
+    <main class="phone-stage">
+      <div class="iphone" aria-label="phone preview">
+        <div class="iphone-screen">
+          <div class="dynamic-island" aria-hidden="true"></div>
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span>5G</span><span class="pill" title="battery"></span></span>
+          </div>
+          <div class="tg-header">
+            <button type="button" class="tg-back" tabindex="-1" aria-hidden="true">‹</button>
+            <div class="tg-avatar">Т</div>
+            <div class="tg-peer">
+              <div class="name">Помощник университета</div>
+              <div class="presence">сообщество · <span id="screen-id">—</span></div>
+            </div>
+          </div>
+          <div class="tg-chat" id="phone"></div>
+          <div class="home-indicator"><span></span></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="card editor">
+      <div class="tabs">
+        <button type="button" class="active" data-tab="edit" id="tab-edit">Править экран</button>
+        <button type="button" data-tab="path" id="tab-path">Прогоны</button>
+      </div>
+      <div id="panel-edit">
+        <h2>Текст экрана</h2>
+        <p class="sub" id="screen-doc"></p>
+        <label class="sub">title</label>
+        <input id="ed-title" />
+        <label class="sub">text (плейсхолдеры {score}, {pass_a}…)</label>
+        <textarea id="ed-text"></textarea>
+        <h2>Кнопки</h2>
+        <div id="ed-buttons"></div>
+        <div class="ed-actions">
+          <button type="button" id="btn-apply">Применить к превью</button>
+          <button type="button" id="btn-persist">Сохранить в браузер</button>
+        </div>
+      </div>
+      <div id="panel-path" hidden>
+        <h2>Демо-прогоны</h2>
+        <div class="hint" id="play-hint"></div>
+        <ol id="play-steps" style="margin:0;padding-left:18px;font-size:13px;color:#445"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <!-- SCENARIO_DATA_START -->
+<script type="application/json" id="scenario-data">
+{
+  "meta": {
+    "bot": "tyuiu-bot / помощник университета",
+    "sync_with": "server/src/bot + miniapp/src/data.ts",
+    "note": "Правки в viewer → Скачать screens.json → агенту. Баллы и кабинеты на макете — пример."
+  },
+  "demo": {
+    "name": "Алексей",
+    "score": "231",
+    "pass_a": "215",
+    "pass_b": "228",
+    "pass_c": "238",
+    "gap_c": "7",
+    "role": "абитуриент"
+  },
+  "screens": {
+    "start": {
+      "title": "Старт",
+      "text": "Здравствуйте! Я помощник университета. Кто вы?",
+      "buttons": [
+        {
+          "label": "Абитуриент",
+          "go": "applicant_menu",
+          "event": "role:applicant",
+          "id": "start.applicant",
+          "doc": "Выбрать роль абитуриента и открыть меню блоков."
+        },
+        {
+          "label": "Студент",
+          "go": "student_menu",
+          "event": "role:student",
+          "id": "start.student",
+          "doc": "Выбрать роль студента и открыть меню блоков."
+        }
+      ],
+      "doc": "Первый экран. Спрашиваем роль — от неё зависит набор блоков."
+    },
+    "applicant_menu": {
+      "title": "Меню абитуриента",
+      "text": "Раздел для абитуриентов. Выберите, что интересует.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Направления",
+              "go": "programs",
+              "id": "applicant.programs",
+              "doc": "Каталог направлений с проходными."
+            },
+            {
+              "label": "Калькулятор",
+              "go": "calculator",
+              "id": "applicant.calc",
+              "doc": "Сравнение суммы ЕГЭ с проходными."
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "label": "Документы",
+              "go": "docs",
+              "id": "applicant.docs",
+              "doc": "Перечень и способы подачи."
+            },
+            {
+              "label": "Общежитие",
+              "go": "dorm",
+              "id": "applicant.dorm",
+              "doc": "Условия и заселение."
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "label": "Частые вопросы",
+              "go": "faq",
+              "id": "applicant.faq",
+              "doc": "FAQ приёмной кампании."
+            },
+            {
+              "label": "Ссылки",
+              "go": "links",
+              "id": "applicant.links",
+              "doc": "Полезные ссылки."
+            }
+          ]
+        },
+        {
+          "label": "Задать вопрос",
+          "go": "ask",
+          "id": "applicant.ask",
+          "doc": "Свободный вопрос → сотруднику."
+        },
+        {
+          "label": "Назад",
+          "go": "start",
+          "id": "applicant.back",
+          "doc": "Смена роли."
+        }
+      ],
+      "doc": "Клавиатура блоков абитуриента. Меню — кнопки; списки внутри ответа — карточки."
+    },
+    "student_menu": {
+      "title": "Меню студента",
+      "text": "Раздел для студентов. Выберите, что интересует.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Учебный план",
+              "go": "plan",
+              "id": "student.plan",
+              "doc": "Дисциплины семестра."
+            },
+            {
+              "label": "Расписание",
+              "go": "schedule",
+              "id": "student.schedule",
+              "doc": "Ссылка и дедлайны."
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "label": "Справки",
+              "go": "certs",
+              "id": "student.certs",
+              "doc": "Как заказать справку."
+            },
+            {
+              "label": "Контакты",
+              "go": "contacts",
+              "id": "student.contacts",
+              "doc": "Кафедра и куратор."
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "label": "Стипендии",
+              "go": "money",
+              "id": "student.money",
+              "doc": "Виды и сроки."
+            },
+            {
+              "label": "Мероприятия",
+              "go": "events",
+              "id": "student.events",
+              "doc": "Анонсы."
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "label": "Ссылки",
+              "go": "links",
+              "id": "student.links",
+              "doc": "Полезные ссылки."
+            },
+            {
+              "label": "Задать вопрос",
+              "go": "ask",
+              "id": "student.ask",
+              "doc": "Вопрос сотруднику."
+            }
+          ]
+        },
+        {
+          "label": "Назад",
+          "go": "start",
+          "id": "student.back",
+          "doc": "Смена роли."
+        }
+      ],
+      "doc": "Клавиатура блоков студента."
+    },
+    "programs": {
+      "title": "Направления",
+      "text": "Бакалавриат (пример):\n\n• Информационные системы и технологии — проходной {pass_a}, бюджет есть\n• Прикладная информатика — проходной {pass_b}, бюджет есть\n• Программная инженерия — проходной {pass_c}, бюджет есть\n\nСтоимость и места сотрудник правит в базе.",
+      "buttons": [
+        {
+          "label": "Калькулятор шансов",
+          "go": "calculator",
+          "id": "programs.calc",
+          "doc": "Сразу к сравнению баллов."
+        },
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "programs.yes",
+              "doc": "Оценка ответа."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "programs.no",
+              "doc": "Передать сотруднику."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "applicant_menu",
+          "id": "programs.menu",
+          "doc": "Назад в меню абитуриента."
+        }
+      ],
+      "doc": "Список направлений. В боте — карточки из таблицы programs."
+    },
+    "calculator": {
+      "title": "Калькулятор",
+      "text": "Сумма баллов ЕГЭ по трём предметам: {score}\n\nПроходите на бюджет:\n+ Информационные системы и технологии ({pass_a})\n+ Прикладная информатика ({pass_b})\n\nНе хватает {gap_c} баллов:\n– Программная инженерия ({pass_c})\n\nВ чате — одно поле суммы. Разбивка по предметам — в Mini App.",
+      "input": "сумма ЕГЭ",
+      "buttons": [
+        {
+          "label": "Подробнее о направлениях",
+          "go": "programs",
+          "id": "calc.programs",
+          "doc": "К каталогу."
+        },
+        {
+          "label": "Документы",
+          "go": "docs",
+          "id": "calc.docs",
+          "doc": "К перечню документов."
+        },
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "calc.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "calc.no",
+              "doc": "Передать сотруднику."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "applicant_menu",
+          "id": "calc.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Калькулятор шансов. Плейсхолдеры score / pass_* / gap_c — демо-данные."
+    },
+    "docs": {
+      "title": "Документы",
+      "text": "Паспорт, документ об образовании и фото.\nПодать можно лично, онлайн или через Госуслуги.\n\nТочный перечень и сроки живут в базе: сотрудник меняет их без программиста.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "docs.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "docs.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "applicant_menu",
+          "id": "docs.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Документы для поступления."
+    },
+    "dorm": {
+      "title": "Общежитие",
+      "text": "Для иногородних.\nУсловия, стоимость и порядок заселения — поля базы общежития.\nЗаявление подаётся вместе с документами на поступление.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "dorm.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "dorm.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "applicant_menu",
+          "id": "dorm.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Общежитие."
+    },
+    "faq": {
+      "title": "Частые вопросы",
+      "text": "Когда заканчивается приём?\n→ Дату берём из базы приёмной кампании.\n\nКак подать документы?\n→ Лично, онлайн или через Госуслуги.\n\nМожно ли в общежитие?\n→ Иногородним — да. Условия в блоке «Общежитие».",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "faq.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "faq.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "applicant_menu",
+          "id": "faq.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "FAQ. В боте — карточки вопросов из таблицы faq."
+    },
+    "links": {
+      "title": "Ссылки",
+      "text": "• Сайт университета\n• Сайт кафедры\n• Сообщество вуза ВКонтакте\n• Чат абитуриентов\n• Актуальное расписание\n• Личный кабинет студента\n\nАдреса хранятся в базе ссылок.",
+      "buttons": [
+        {
+          "label": "В меню абитуриента",
+          "go": "applicant_menu",
+          "id": "links.applicant",
+          "doc": "Если пришли из абитуриентского меню."
+        },
+        {
+          "label": "В меню студента",
+          "go": "student_menu",
+          "id": "links.student",
+          "doc": "Если пришли из студенческого меню."
+        }
+      ],
+      "doc": "Общий блок ссылок для обеих ролей."
+    },
+    "plan": {
+      "title": "Учебный план",
+      "text": "Дисциплины семестра (пример):\n\n• Базы данных — 72 часа · экзамен · курсовая\n• Сети — 54 часа · зачёт",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "plan.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "plan.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "plan.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Учебный план."
+    },
+    "schedule": {
+      "title": "Расписание",
+      "text": "Актуальное расписание — внешняя ссылка из базы.\n\nБлижайшие сроки:\n• Аттестация по базам данных — 12 декабря\n• Сдача курсовой — до начала сессии",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "schedule.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "schedule.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "schedule.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Расписание + дедлайны."
+    },
+    "certs": {
+      "title": "Справки",
+      "text": "Справку об обучении заказывают в личном кабинете или в учебном отделе: корпус 1, каб. 112, пн–пт 9:00–17:00.\nГотовность — 3 рабочих дня.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "certs.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "certs.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "certs.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Справки."
+    },
+    "contacts": {
+      "title": "Контакты",
+      "text": "• Приёмная комиссия — корпус 1, каб. 100 · пн–пт 9:00–17:00\n• Учебный отдел — корпус 1, каб. 112 · справки за 3 рабочих дня\n• Куратор группы — приём ср 14:00 · почта из базы контактов",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "contacts.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "contacts.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "contacts.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Контакты."
+    },
+    "money": {
+      "title": "Стипендии",
+      "text": "Академическая, социальная и повышенная.\nУсловия и срок заявления сотрудник обновляет в базе, бот только читает.",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "money.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "money.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "money.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Стипендии."
+    },
+    "events": {
+      "title": "Мероприятия",
+      "text": "• Олимпиада по программированию — 20 ноября · запись открыта\n• Конференция кафедры — декабрь · анонс и запись",
+      "buttons": [
+        {
+          "row": [
+            {
+              "label": "Да, помог",
+              "go": "feedback_yes",
+              "event": "feedback:yes",
+              "id": "events.yes",
+              "doc": "Оценка."
+            },
+            {
+              "label": "Нет, к сотруднику",
+              "go": "ask",
+              "event": "feedback:no",
+              "id": "events.no",
+              "doc": "Передать."
+            }
+          ]
+        },
+        {
+          "label": "В меню",
+          "go": "student_menu",
+          "id": "events.menu",
+          "doc": "Назад."
+        }
+      ],
+      "doc": "Мероприятия."
+    },
+    "ask": {
+      "title": "Задать вопрос",
+      "text": "Напишите вопрос своими словами. Бот не выдумывает ответ — передам сотрудникам. Ответ придёт в этот диалог.",
+      "input": "свободный текст",
+      "buttons": [
+        {
+          "label": "Отправить сотруднику",
+          "go": "ask_sent",
+          "event": "ask:send",
+          "id": "ask.send",
+          "doc": "Создать запись в questions и пост в беседу админов."
+        },
+        {
+          "label": "Отмена",
+          "go": "start",
+          "id": "ask.cancel",
+          "doc": "На старт."
+        }
+      ],
+      "doc": "Эскалация сотруднику. Общий экран для обеих ролей."
+    },
+    "ask_sent": {
+      "title": "Вопрос отправлен",
+      "text": "Передал вопрос в беседу сотрудников. Ответ придёт в этот диалог, а формулировка попадёт в список того, чего в базе ещё нет.",
+      "buttons": [
+        {
+          "label": "В начало",
+          "go": "start",
+          "id": "ask_sent.start",
+          "doc": "Старт."
+        }
+      ],
+      "doc": "Подтверждение эскалации."
+    },
+    "feedback_yes": {
+      "title": "Оценка: да",
+      "text": "Оценку записал. Так считаем, сколько вопросов бот закрывает сам.",
+      "buttons": [
+        {
+          "label": "В начало",
+          "go": "start",
+          "id": "feedback.start",
+          "doc": "Старт."
+        }
+      ],
+      "doc": "Позитивная оценка «Ответ помог?»."
+    }
+  },
+  "playbooks": {
+    "applicant_tour": {
+      "title": "Прогон абитуриента",
+      "blurb": "Старт → абитуриент → калькулятор (сумма 231) → оценка. Типичный путь приёмной кампании.",
+      "vars": {
+        "name": "Алексей",
+        "score": "231",
+        "pass_a": "215",
+        "pass_b": "228",
+        "pass_c": "238",
+        "gap_c": "7",
+        "role": "абитуриент"
+      },
+      "steps": [
+        {
+          "screen": "start",
+          "ms": 500
+        },
+        {
+          "screen": "applicant_menu",
+          "ms": 700
+        },
+        {
+          "screen": "calculator",
+          "ms": 0
+        }
+      ],
+      "hint_path": [
+        "start → Абитуриент → applicant_menu",
+        "Калькулятор → сумма 231 → два направления на бюджет, до ПИ не хватает 7",
+        "Да / Нет, к сотруднику → метрика или ask"
+      ]
+    },
+    "student_tour": {
+      "title": "Прогон студента",
+      "blurb": "Старт → студент → справки → оценка. Типичный вопрос в учебный отдел.",
+      "vars": {
+        "name": "Мария",
+        "role": "студент"
+      },
+      "steps": [
+        {
+          "screen": "start",
+          "ms": 500
+        },
+        {
+          "screen": "student_menu",
+          "ms": 700
+        },
+        {
+          "screen": "certs",
+          "ms": 0
+        }
+      ],
+      "hint_path": [
+        "start → Студент → student_menu",
+        "Справки → текст из базы",
+        "Да / Нет, к сотруднику"
+      ]
+    }
+  }
+}
+</script>
+<!-- SCENARIO_DATA_END -->
+
+<script>
+    const LS_KEY = "tyuiu-bot-scenario-v1";
+    const DEMO_DEFAULTS = {
+      name: "Алексей",
+      score: "231",
+      pass_a: "215",
+      pass_b: "228",
+      pass_c: "238",
+      gap_c: "7",
+      role: "абитуриент"
+    };
+
+    function loadEmbedded() {
+      try {
+        return JSON.parse(document.getElementById("scenario-data").textContent);
+      } catch (e) {
+        console.error("scenario-data parse", e);
+        return { screens: {}, demo: {}, playbooks: {} };
+      }
+    }
+
+    function deepClone(x) {
+      return JSON.parse(JSON.stringify(x));
+    }
+
+    function screenCount(obj) {
+      return obj && obj.screens ? Object.keys(obj.screens).length : 0;
+    }
+
+    let data = loadEmbedded();
+    try {
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (screenCount(parsed) > 0) data = parsed;
+        else localStorage.removeItem(LS_KEY);
+      }
+    } catch (e) {
+      localStorage.removeItem(LS_KEY);
+    }
+
+    let vars = Object.assign({}, DEMO_DEFAULTS, data.demo || {});
+    const screenIds = Object.keys(data.screens || {});
+    let current = data.screens && data.screens.start ? "start" : screenIds[0] || "";
+    let playTimer = null;
+    let activePlaybook = "applicant_tour";
+
+    function fill(tpl, v) {
+      if (!tpl) return "";
+      return String(tpl).replace(/\{(\w+)\}/g, function (_, k) {
+        return v[k] != null ? v[k] : "{" + k + "}";
+      });
+    }
+
+    function flattenButtons(screen) {
+      const out = [];
+      const buttons = screen.buttons || [];
+      for (let i = 0; i < buttons.length; i++) {
+        const b = buttons[i];
+        if (b.row) out.push(b.row);
+        else out.push([b]);
+      }
+      return out;
+    }
+
+    function go(id) {
+      if (!data.screens || !data.screens[id]) {
+        alert("Нет экрана: " + id);
+        return;
+      }
+      current = id;
+      render();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("nav");
+      nav.innerHTML = "";
+      const ids = Object.keys(data.screens || {});
+      if (!ids.length) {
+        nav.innerHTML = "<li style='padding:8px;color:#667787'>Нет экранов — нажми «Сброс»</li>";
+        return;
+      }
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        const s = data.screens[id];
+        btn.textContent = s.title || id;
+        if (id === current) btn.className = "active";
+        btn.onclick = (function (sid) {
+          return function () { go(sid); };
+        })(id);
+        li.appendChild(btn);
+        nav.appendChild(li);
+      }
+    }
+
+    function renderPhone() {
+      const phone = document.getElementById("phone");
+      const sidEl = document.getElementById("screen-id");
+      phone.innerHTML = "";
+      if (sidEl) sidEl.textContent = current || "—";
+
+      const s = data.screens && data.screens[current];
+      if (!s) {
+        phone.textContent = "Нет данных. Нажми «Сброс».";
+        return;
+      }
+
+      const day = document.createElement("div");
+      day.className = "tg-day";
+      day.textContent = "Сегодня";
+      phone.appendChild(day);
+
+      const msg = document.createElement("div");
+      msg.className = "msg";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      const textNode = document.createElement("div");
+      textNode.textContent = fill(s.text || "", vars);
+      bubble.appendChild(textNode);
+      const meta = document.createElement("div");
+      meta.className = "bubble-meta";
+      meta.textContent = "9:41";
+      bubble.appendChild(meta);
+      msg.appendChild(bubble);
+      phone.appendChild(msg);
+
+      if (s.input) {
+        const st = document.createElement("div");
+        st.className = "status";
+        st.textContent = "ждёт ввод: " + s.input;
+        phone.appendChild(st);
+      }
+
+      const kb = document.createElement("div");
+      kb.className = "kb";
+      const rows = flattenButtons(s);
+      for (let r = 0; r < rows.length; r++) {
+        const rowEl = document.createElement("div");
+        rowEl.className = "kb-row";
+        const row = rows[r];
+        for (let c = 0; c < row.length; c++) {
+          const b = row[c];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = fill(b.label || "?", vars);
+          var target = b.go;
+          btn.title = [b.id || "", b.doc || "", "→ " + (target || "")].join(" | ");
+          btn.onclick = (function (t) {
+            return function () {
+              if (t) go(t);
+            };
+          })(target);
+          rowEl.appendChild(btn);
+        }
+        kb.appendChild(rowEl);
+      }
+      phone.appendChild(kb);
+      phone.scrollTop = phone.scrollHeight;
+    }
+
+    function eachEditableButton(screen, fn) {
+      const buttons = screen.buttons || [];
+      for (let i = 0; i < buttons.length; i++) {
+        const b = buttons[i];
+        if (b.row) {
+          for (let j = 0; j < b.row.length; j++) fn(b.row[j], i + "." + j);
+        } else {
+          fn(b, String(i));
+        }
+      }
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
+    }
+
+    function renderEditor() {
+      const s = data.screens && data.screens[current];
+      if (!s) {
+        document.getElementById("ed-title").value = "";
+        document.getElementById("ed-text").value = "";
+        document.getElementById("ed-buttons").innerHTML = "";
+        document.getElementById("screen-doc").textContent = "Выбери экран слева или «Сброс».";
+        return;
+      }
+      document.getElementById("screen-doc").textContent = s.doc || "";
+      document.getElementById("ed-title").value = s.title || "";
+      document.getElementById("ed-text").value = s.text || "";
+      const box = document.getElementById("ed-buttons");
+      box.innerHTML = "";
+      eachEditableButton(s, function (b, key) {
+        const wrap = document.createElement("div");
+        wrap.className = "btn-ed";
+        wrap.dataset.key = key;
+        wrap.innerHTML =
+          '<div class="id">' + esc(b.id || "(без id)") + "</div>" +
+          '<div class="doc">' + esc(b.doc || "") + "</div>" +
+          "<label>label</label><input data-f=\"label\" value=\"" + esc(b.label || "") + "\" />" +
+          "<label>go (следующий экран)</label><input data-f=\"go\" value=\"" + esc(b.go || "") + "\" />" +
+          "<label>event (callback в боте)</label><input data-f=\"event\" value=\"" + esc(b.event || "") + "\" />" +
+          "<label>doc (зачем кнопка)</label><textarea data-f=\"doc\" rows=\"2\">" + esc(b.doc || "") + "</textarea>";
+        box.appendChild(wrap);
+      });
+    }
+
+    function applyEditor() {
+      const s = data.screens && data.screens[current];
+      if (!s) return;
+      s.title = document.getElementById("ed-title").value;
+      s.text = document.getElementById("ed-text").value;
+      const wraps = document.querySelectorAll("#ed-buttons .btn-ed");
+      const flat = [];
+      eachEditableButton(s, function (b) { flat.push(b); });
+      for (let i = 0; i < wraps.length; i++) {
+        const b = flat[i];
+        if (!b) continue;
+        const fields = wraps[i].querySelectorAll("[data-f]");
+        for (let f = 0; f < fields.length; f++) {
+          b[fields[f].dataset.f] = fields[f].value;
+        }
+      }
+      renderPhone();
+      renderNav();
+    }
+
+    function renderPlayPanel() {
+      const pb = (data.playbooks || {})[activePlaybook];
+      if (!pb) {
+        document.getElementById("play-hint").textContent = "Нет playbooks в screens.json";
+        document.getElementById("play-steps").innerHTML = "";
+        return;
+      }
+      document.getElementById("play-hint").textContent =
+        (pb.title || activePlaybook) + "\n" + (pb.blurb || "");
+      const ol = document.getElementById("play-steps");
+      ol.innerHTML = "";
+      const hints = pb.hint_path || [];
+      for (let i = 0; i < hints.length; i++) {
+        const li = document.createElement("li");
+        li.textContent = hints[i];
+        ol.appendChild(li);
+      }
+    }
+
+    function runPlaybook(key) {
+      const pb = (data.playbooks || {})[key];
+      if (!pb) {
+        alert("playbooks." + key + " нет в screens.json");
+        return;
+      }
+      activePlaybook = key;
+      if (playTimer) clearTimeout(playTimer);
+      vars = Object.assign({}, DEMO_DEFAULTS, pb.vars || {});
+      data.demo = deepClone(vars);
+      const steps = pb.steps || [];
+      let i = 0;
+      function next() {
+        if (i >= steps.length) {
+          render();
+          document.getElementById("tab-path").click();
+          return;
+        }
+        const step = steps[i++];
+        current = step.screen;
+        render();
+        const ms = step.ms || 0;
+        if (ms > 0) playTimer = setTimeout(next, ms);
+        else next();
+      }
+      current = "start";
+      render();
+      playTimer = setTimeout(next, 350);
+    }
+
+    function render() {
+      renderNav();
+      renderPhone();
+      renderEditor();
+      renderPlayPanel();
+    }
+
+    function hardReset() {
+      try {
+        localStorage.removeItem(LS_KEY);
+      } catch (e) {}
+      data = loadEmbedded();
+      vars = Object.assign({}, DEMO_DEFAULTS, data.demo || {});
+      current = data.screens && data.screens.start ? "start" : Object.keys(data.screens || {})[0] || "";
+      render();
+    }
+
+    document.getElementById("btn-play-applicant").onclick = function () {
+      runPlaybook("applicant_tour");
+    };
+    document.getElementById("btn-play-student").onclick = function () {
+      runPlaybook("student_tour");
+    };
+    document.getElementById("btn-reset").onclick = hardReset;
+    document.getElementById("btn-apply").onclick = applyEditor;
+    document.getElementById("btn-persist").onclick = function () {
+      applyEditor();
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+      alert("Сохранено в браузере. Скачай JSON, чтобы отдать в репо.");
+    };
+    document.getElementById("btn-export").onclick = function () {
+      applyEditor();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "screens.json";
+      a.click();
+    };
+    document.getElementById("tab-edit").onclick = function () {
+      document.getElementById("panel-edit").hidden = false;
+      document.getElementById("panel-path").hidden = true;
+      document.getElementById("tab-edit").classList.add("active");
+      document.getElementById("tab-path").classList.remove("active");
+    };
+    document.getElementById("tab-path").onclick = function () {
+      document.getElementById("panel-edit").hidden = true;
+      document.getElementById("panel-path").hidden = false;
+      document.getElementById("tab-path").classList.add("active");
+      document.getElementById("tab-edit").classList.remove("active");
+    };
+
+    hardReset();
+  </script>
+
+</body>
+</html>

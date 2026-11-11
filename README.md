@@ -104,31 +104,35 @@ flowchart LR
 
 ## Project structure
 
-Planned layout:
-
 ```
 tyuiu-bot/
-├── server/                 # Drogon backend: bot + REST API
-│   ├── CMakeLists.txt
-│   ├── config.example.json # Drogon config (DB, listeners)
-│   ├── src/
-│   │   ├── main.cc
-│   │   ├── controllers/    # HTTP: VK callback, Mini App API, admin API
-│   │   ├── bot/            # message handling, keyboards, menus
-│   │   ├── services/       # knowledge base, calculator, notifications
-│   │   ├── models/         # Drogon ORM models
-│   │   └── scheduler/      # reminders and announcements
-│   └── sql/
-│       └── migrations/
-├── miniapp/                # VK Mini App
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── src/
-│       ├── panels/
-│       ├── components/
-│       └── api/
-└── docs/
+├── docs/
+│   ├── scenario/           # editable bot screens (viewer.html + screens.json)
+│   ├── mockups/            # PNG screenshots for sharing
+│   ├── architecture/       # high-level diagrams
+│   ├── ideas.md            # backlog of product/tech ideas
+│   └── assets/             # icon, banner
+├── miniapp/                # React preview / future VK Mini App
+├── data/knowledge/         # seed FAQ, programs (not wired to DB yet)
+├── server/                 # Drogon layout (stub)
+├── scripts/
+│   └── scenario_embed.py   # embed screens.json into viewer.html
+└── package.json            # npm run build / preview for miniapp
 ```
+
+### Scenario viewer (from spex)
+
+Edit texts and buttons without touching code:
+
+```bash
+npm run scenario
+# same as: open docs/scenario/viewer.html
+
+# after editing screens.json:
+npm run scenario:embed
+```
+
+See [docs/scenario/README.md](docs/scenario/README.md) and [docs/ideas.md](docs/ideas.md).
 
 ## Getting started
 

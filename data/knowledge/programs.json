@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Информационные системы и технологии",
+    "level": "bachelor",
+    "form": "full-time",
+    "pass_score": 215,
+    "budget": true
+  },
+  {
+    "name": "Прикладная информатика",
+    "level": "bachelor",
+    "form": "full-time",
+    "pass_score": 228,
+    "budget": true
+  },
+  {
+    "name": "Программная инженерия",
+    "level": "bachelor",
+    "form": "full-time",
+    "pass_score": 238,
+    "budget": true
+  }
+]

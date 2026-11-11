@@ -3,6 +3,8 @@
   "scripts": {
     "dev": "npm --prefix miniapp run dev --",
     "build": "npm --prefix miniapp run build --",
-    "preview": "npm --prefix miniapp run preview --"
+    "preview": "npm --prefix miniapp run preview --",
+    "scenario": "open docs/scenario/viewer.html",
+    "scenario:embed": "python3 scripts/scenario_embed.py"
   }
 }
